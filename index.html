@@ -82,7 +82,7 @@ const qs=new URLSearchParams(location.search);
 const DEMO=qs.has('demo');
 const canvas=document.getElementById('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.06;
 const scene=new THREE.Scene();
@@ -96,7 +96,7 @@ scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
 scene.add(new THREE.HemisphereLight(0xfff4e6,0xffc9b8,.58));
 const key=new THREE.DirectionalLight(0xffffff,2.4);
 key.position.set(4,7,5);key.castShadow=true;
-key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-5;key.shadow.camera.right=5;
+key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-5;key.shadow.camera.right=5;
 key.shadow.camera.top=6;key.shadow.camera.bottom=-3;key.shadow.bias=-0.0004;key.shadow.radius=4;
 scene.add(key);
 const rim=new THREE.PointLight(0xff9eb8,18,20);rim.position.set(-5,3.5,-3);scene.add(rim);
@@ -267,7 +267,7 @@ let crackLines=[],holeSpots=[];
 function genCracks(){
   seed=1000+Math.floor(Math.random()*9000);
   crackLines=[];holeSpots=[];
-  const origins=9;
+  const origins=12;
   for(let o=0;o<origins;o++){
     const ox=rnd()*CRACK_W,oy=CRACK_H*(.14+rnd()*.55);
     const branches=7+(rnd()*5|0);
@@ -276,7 +276,7 @@ function genCracks(){
       const pts=[[x,y]];const steps=10+(rnd()*12|0);
       for(let s=0;s<steps;s++){a+=(rnd()-.5)*1.7;const len=11+rnd()*26;
         x+=Math.cos(a)*len;y+=Math.sin(a)*len*.62;pts.push([x,y]);}
-      crackLines.push({pts,thr:o/origins*.5+b/branches*.32+rnd()*.12,w:1.1+rnd()*1.9});
+      crackLines.push({pts,thr:o/origins*.42+b/branches*.3+rnd()*.12,w:1.1+rnd()*1.9});
     }
     holeSpots.push({x:ox,y:oy,r:36+rnd()*58,thr:.34+o/origins*.5,blob:Array.from({length:9},()=>.55+rnd()*.8)});
   }
@@ -556,19 +556,19 @@ addEventListener('resize',resize);resize();
 let last=performance.now(),fpsAcc=0,fpsN=0,fps=60,creakT=0;
 function tick(now){
   requestAnimationFrame(tick);
-  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const dt=Math.min(.1,(now-last)/1000);last=now;
   fpsAcc+=dt;fpsN++;if(fpsAcc>=.5){fps=Math.round(fpsN/fpsAcc);fpsAcc=0;fpsN=0;}
 
   // pressure dynamics
   if(G.holding&&G.started){
-    const rate=G.stage==='core'?3.4:0.62; // core squishes fast, wax resists
+    const rate=G.stage==='core'?3.4:0.88; // core squishes fast, wax resists
     G.pressure=Math.min(1,G.pressure+rate*dt*(1.15-G.pressure*.55));
     if(G.stage==='intact'){
-      const target=Math.pow(G.pressure,1.25);
+      const target=Math.pow(G.pressure,1.08);
       if(target>G.crack){G.crack=Math.min(1,target);crackMilestone(G.crack,pressPos.x,pressPos.y-60);}
       creakT-=dt;
       if(creakT<=0&&G.pressure>.12){sfx.creak(G.pressure);creakT=.14+Math.random()*.2;}
-      if(G.crack>=.995&&G.pressure>.97)shatter(pressPos.x,pressPos.y-70);
+      if(G.crack>=.965&&G.pressure>.90)shatter(pressPos.x,pressPos.y-70);
     }
   }else{
     G.pressure=Math.max(0,G.pressure-dt*(G.stage==='core'?2.6:.9)); // slow rebound
